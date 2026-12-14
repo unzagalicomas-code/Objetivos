@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Objetivos</title>
+  <meta name="description" content="Objetivos diarios">
+  <meta name="theme-color" content="#f5f5f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Objetivos">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="preload" href="fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>Hoy</h1>
+      <p class="date" id="date"></p>
+      <p class="progress" id="progress"></p>
+    </header>
+
+    <div class="banner" id="banner" hidden>
+      <p id="banner-text"></p>
+    </div>
+
+    <ul class="list" id="list"></ul>
+
+    <p class="empty" id="empty" hidden></p>
+
+    <button class="big-btn primary" id="add-btn">+ Añadir objetivo</button>
+    <button class="big-btn" id="ics-btn">Activar avisos</button>
+
+    <p class="hint" id="hint" hidden>Mantén pulsado un objetivo para editarlo o borrarlo.</p>
+    <p class="hint" id="others" hidden></p>
+  </main>
+
+  <!-- Menú de acciones (mantener pulsado) -->
+  <div class="overlay" id="sheet" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <p class="sheet-title" id="sheet-title"></p>
+      <button class="sheet-btn" id="sheet-edit">Editar</button>
+      <button class="sheet-btn danger" id="sheet-delete">Borrar</button>
+      <button class="sheet-btn cancel" id="sheet-cancel">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Crear / editar -->
+  <div class="overlay" id="edit" hidden>
+    <form class="sheet" id="edit-form" role="dialog" aria-modal="true" autocomplete="off" novalidate>
+      <p class="sheet-title" id="edit-title">Nuevo objetivo</p>
+
+      <input id="edit-name" type="text" enterkeyhint="done" maxlength="80"
+             placeholder="Ej.: Beber 2 litros de agua" aria-label="Nombre del objetivo">
+
+      <label class="field-label" for="edit-time">Hora (opcional)</label>
+      <div class="time-row">
+        <input id="edit-time" type="time" aria-label="Hora">
+        <button type="button" class="small-btn" id="edit-notime">Sin hora</button>
+      </div>
+
+      <p class="field-label">Días</p>
+      <div class="days" id="edit-days"></div>
+
+      <p class="form-error" id="edit-error" hidden></p>
+
+      <button type="submit" class="sheet-btn primary">Guardar</button>
+      <button type="button" class="sheet-btn cancel" id="edit-cancel">Cancelar</button>
+    </form>
+  </div>
+
+  <!-- Confirmar borrado -->
+  <div class="overlay" id="confirm" hidden>
+    <div class="sheet" role="alertdialog" aria-modal="true">
+      <p class="sheet-title" id="confirm-title"></p>
+      <p class="sheet-text">Se perderá también su racha.</p>
+      <button class="sheet-btn danger" id="confirm-yes">Borrar</button>
+      <button class="sheet-btn cancel" id="confirm-no">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Avisos -->
+  <div class="overlay" id="ics" hidden>
+    <div class="sheet" role="dialog" aria-modal="true">
+      <p class="sheet-title">Activar avisos</p>
+      <div class="steps" id="ics-steps"></div>
+      <button class="sheet-btn primary" id="ics-go">Abrir en Calendario</button>
+      <button class="sheet-btn cancel" id="ics-cancel">Cancelar</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
