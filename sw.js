@@ -1,5 +1,5 @@
 // Cambia este número cada vez que modifiques algún archivo de la app
-const CACHE = "objetivos-v1";
+const CACHE = "objetivos-v2";
 const FILES = [
   "./",
   "index.html",

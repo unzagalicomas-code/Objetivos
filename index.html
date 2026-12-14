@@ -22,18 +22,33 @@
 <body>
   <main class="app">
     <header class="header">
-      <h1>Hoy</h1>
+      <h1 id="title">Hoy</h1>
       <p class="date" id="date"></p>
       <p class="progress" id="progress"></p>
     </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab on" id="tab-today" role="tab" aria-selected="true">Hoy</button>
+      <button class="tab" id="tab-week" role="tab" aria-selected="false">Semana</button>
+    </div>
 
     <div class="banner" id="banner" hidden>
       <p id="banner-text"></p>
     </div>
 
-    <ul class="list" id="list"></ul>
+    <section id="view-today">
+      <ul class="list" id="list"></ul>
+      <p class="empty" id="empty" hidden></p>
+    </section>
 
-    <p class="empty" id="empty" hidden></p>
+    <section id="view-week" hidden>
+      <div class="week-nav">
+        <button class="nav-btn" id="week-prev" aria-label="Semana anterior">‹</button>
+        <button class="week-label" id="week-label"></button>
+        <button class="nav-btn" id="week-next" aria-label="Semana siguiente">›</button>
+      </div>
+      <div id="week"></div>
+    </section>
 
     <button class="big-btn primary" id="add-btn">+ Añadir objetivo</button>
     <button class="big-btn" id="ics-btn">Activar avisos</button>

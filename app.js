@@ -91,10 +91,86 @@
     return WEEK.filter((w) => set.has(w.d)).map((w) => w.short).join(" ");
   }
 
+  // ---------- Vistas: Hoy / Semana ----------
+  const VIEW_KEY = "objetivos.view";
+  let view = localStorage.getItem(VIEW_KEY) === "week" ? "week" : "today";
+  let weekOffset = 0; // 0 = esta semana, -1 = la anterior, 1 = la siguiente
+
+  const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--on-accent)"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+
+  // Crea la fila de un objetivo para un día concreto
+  function goalRow(g, key, opts) {
+    const isDone = g.done.includes(key);
+    const li = document.createElement("li");
+    li.className = "goal" + (isDone ? " done" : "") + (opts.extraClass || "");
+    li.dataset.id = g.id;
+    li.setAttribute("role", "checkbox");
+    li.setAttribute("aria-checked", String(isDone));
+    li.tabIndex = 0;
+
+    const check = document.createElement("span");
+    check.className = "check";
+    check.innerHTML = CHECK_SVG;
+
+    const when = document.createElement("span");
+    when.className = "when";
+    when.textContent = g.time || "";
+
+    const body = document.createElement("div");
+    body.className = "body";
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = g.name;
+    body.append(name);
+    if (opts.meta) {
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.textContent = opts.meta;
+      body.append(meta);
+    }
+    if (opts.tag) {
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = opts.tag;
+      body.append(tag);
+    }
+    li.append(check, when, body);
+
+    if (opts.showStreak) {
+      const s = streak(g);
+      const st = document.createElement("span");
+      st.className = "streak";
+      st.innerHTML = `<b>${s}</b>${s === 1 ? "día" : "días"}`;
+      st.setAttribute("aria-label", `Racha: ${s} ${s === 1 ? "día" : "días"} seguidos`);
+      li.append(st);
+    }
+
+    attachPress(li, g.id, opts.canToggle ? key : null);
+    return li;
+  }
+
   function render() {
     const now = new Date();
+    renderedDay = dateKey(now);
+
+    const isToday = view === "today";
+    $("title").textContent = isToday ? "Hoy" : "Semana";
+    $("tab-today").classList.toggle("on", isToday);
+    $("tab-week").classList.toggle("on", !isToday);
+    $("tab-today").setAttribute("aria-selected", String(isToday));
+    $("tab-week").setAttribute("aria-selected", String(!isToday));
+    $("view-today").hidden = !isToday;
+    $("view-week").hidden = isToday;
+
+    if (isToday) renderToday(now);
+    else renderWeek(now);
+
+    $("hint").hidden = state.goals.length === 0;
+    renderBanner();
+  }
+
+  function renderToday(now) {
     const today = dateKey(now);
-    renderedDay = today;
     const nowMin = now.getHours() * 60 + now.getMinutes();
 
     $("date").textContent = now.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
@@ -120,52 +196,13 @@
     for (const g of todays) {
       const isDone = g.done.includes(today);
       const late = !isDone && g.time && nowMin >= toMinutes(g.time) + NOW_WINDOW;
-      const s = streak(g);
-
-      const li = document.createElement("li");
-      li.className = "goal" + (isDone ? " done" : "") + (late ? " late" : "") + (g === highlight ? " now" : "");
-      li.dataset.id = g.id;
-      li.setAttribute("role", "checkbox");
-      li.setAttribute("aria-checked", String(isDone));
-      li.tabIndex = 0;
-
-      const check = document.createElement("span");
-      check.className = "check";
-      check.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color:var(--on-accent)"><path d="M3.5 8.5l3 3 6-7"/></svg>';
-
-      const when = document.createElement("span");
-      when.className = "when";
-      when.textContent = g.time || "";
-
-      const body = document.createElement("div");
-      body.className = "body";
-      const name = document.createElement("div");
-      name.className = "name";
-      name.textContent = g.name;
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      meta.textContent = daysLabel(g.days);
-      body.append(name, meta);
-      if (g === highlight) {
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = highlightLabel;
-        body.append(tag);
-      } else if (late) {
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = "Pendiente";
-        body.append(tag);
-      }
-
-      const st = document.createElement("span");
-      st.className = "streak";
-      st.innerHTML = `<b>${s}</b>${s === 1 ? "día" : "días"}`;
-      st.setAttribute("aria-label", `Racha: ${s} ${s === 1 ? "día" : "días"} seguidos`);
-
-      li.append(check, when, body, st);
-      attachPress(li, g.id);
-      list.append(li);
+      list.append(goalRow(g, today, {
+        extraClass: (late ? " late" : "") + (g === highlight ? " now" : ""),
+        meta: daysLabel(g.days),
+        tag: g === highlight ? highlightLabel : late ? "Pendiente" : "",
+        showStreak: true,
+        canToggle: true,
+      }));
     }
 
     const empty = $("empty");
@@ -184,24 +221,95 @@
     $("others").textContent = others === 1
       ? "Tienes 1 objetivo más que no toca hoy."
       : `Tienes ${others} objetivos más que no tocan hoy.`;
-    $("hint").hidden = state.goals.length === 0;
-
-    renderBanner();
   }
 
-  function toggle(id) {
+  function renderWeek(now) {
+    const today = new Date(now);
+    today.setHours(0, 0, 0, 0);
+    const todayKey = dateKey(today);
+    // Lunes de la semana mostrada
+    const monday = addDays(today, -((today.getDay() + 6) % 7) + weekOffset * 7);
+    const sunday = addDays(monday, 6);
+
+    const fmt = (d, opts) => d.toLocaleDateString("es-ES", opts);
+    $("date").textContent = monday.getMonth() === sunday.getMonth()
+      ? `${monday.getDate()} – ${fmt(sunday, { day: "numeric", month: "long" })}`
+      : `${fmt(monday, { day: "numeric", month: "short" })} – ${fmt(sunday, { day: "numeric", month: "short" })}`;
+    $("week-label").textContent =
+      weekOffset === 0 ? "Esta semana" :
+      weekOffset === -1 ? "Semana pasada" :
+      weekOffset === 1 ? "Próxima semana" : "Volver a esta semana";
+    $("others").hidden = true;
+
+    const box = $("week");
+    box.textContent = "";
+    let total = 0, done = 0;
+
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(monday, i);
+      const key = dateKey(d);
+      const when = key < todayKey ? "past" : key === todayKey ? "today" : "future";
+      // Solo los objetivos que tocan ese día (y que ya existían si el día ya pasó)
+      const goals = sortGoals(state.goals.filter((g) => isScheduled(g, d) && (when === "future" || key >= g.created)));
+      const dayDone = goals.filter((g) => g.done.includes(key)).length;
+      if (when !== "future") { total += goals.length; done += dayDone; }
+
+      const block = document.createElement("div");
+      block.className = "day-block " + when;
+      const head = document.createElement("div");
+      head.className = "day-head";
+      const label = fmt(d, { weekday: "long", day: "numeric" });
+      head.textContent = when === "today" ? `Hoy, ${label}` : label.charAt(0).toUpperCase() + label.slice(1);
+      if (goals.length) {
+        const count = document.createElement("span");
+        count.textContent = `${dayDone}/${goals.length}`;
+        head.append(count);
+      }
+      block.append(head);
+
+      if (!goals.length) {
+        const p = document.createElement("p");
+        p.className = "day-empty";
+        p.textContent = "Nada previsto";
+        block.append(p);
+      } else {
+        const ul = document.createElement("ul");
+        ul.className = "list";
+        ul.style.marginTop = "0";
+        for (const g of goals) {
+          ul.append(goalRow(g, key, {
+            extraClass: " compact" + (when === "future" ? " locked" : ""),
+            canToggle: when !== "future",
+          }));
+        }
+        block.append(ul);
+      }
+      box.append(block);
+    }
+
+    $("progress").textContent = total ? `${done} de ${total} hechos${weekOffset === 0 ? " hasta hoy" : ""}` : "";
+  }
+
+  $("tab-today").onclick = () => { view = "today"; localStorage.setItem(VIEW_KEY, view); render(); scrollTo(0, 0); };
+  $("tab-week").onclick = () => { view = "week"; weekOffset = 0; localStorage.setItem(VIEW_KEY, view); render(); scrollTo(0, 0); };
+  $("week-prev").onclick = () => { weekOffset--; render(); };
+  $("week-next").onclick = () => { weekOffset++; render(); };
+  $("week-label").onclick = () => { weekOffset = 0; render(); };
+
+  // Marca o desmarca un objetivo en un día (hoy o un día pasado)
+  function toggle(id, key) {
     const g = state.goals.find((x) => x.id === id);
-    if (!g) return;
-    const today = dateKey(new Date());
-    const i = g.done.indexOf(today);
+    if (!g || !key) return;
+    const i = g.done.indexOf(key);
     if (i >= 0) g.done.splice(i, 1);
-    else g.done.push(today);
+    else g.done.push(key);
     save();
     render();
   }
 
   // ---------- Toque y "mantener pulsado" ----------
-  function attachPress(el, id) {
+  // key = día que marca un toque; null si no se puede marcar (días futuros)
+  function attachPress(el, id, key) {
     let timer = null, startX = 0, startY = 0, fired = false, active = false;
 
     const cancel = () => {
@@ -232,13 +340,13 @@
       if (!active) return;
       const wasLong = fired;
       cancel();
-      if (!wasLong) toggle(id);
+      if (!wasLong) toggle(id, key);
     });
     el.addEventListener("pointercancel", cancel);
     el.addEventListener("pointerleave", cancel);
     el.addEventListener("contextmenu", (e) => e.preventDefault());
     el.addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(id); }
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggle(id, key); }
     });
   }
 
@@ -491,6 +599,12 @@
 
   // ---------- Sin conexión ----------
   if ("serviceWorker" in navigator) {
+    // Si hay una versión nueva de la app, recarga una vez para usarla
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 })();

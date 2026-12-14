@@ -85,6 +85,69 @@ button { border: 0; background: none; cursor: pointer; }
   color: var(--muted);
 }
 
+/* Pestañas */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 18px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--line);
+}
+.tab {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tab.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+/* Semana */
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+.nav-btn {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 26px;
+  line-height: 1;
+}
+.nav-btn:active, .week-label:active { opacity: 0.7; }
+.week-label {
+  flex: 1;
+  height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.day-block { margin-top: 22px; }
+.day-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.day-head span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.day-block.today .day-head { color: var(--now); }
+.day-block.past .goal:not(.done) { border-color: var(--late); }
+.day-block.past .goal:not(.done) .check { border-color: var(--late); }
+.day-block.future .goal { opacity: 0.75; }
+.day-empty { font-size: 14px; color: var(--muted); padding: 4px 2px; }
+.goal.compact { min-height: 56px; padding: 10px 16px; }
+.goal.compact .check { width: 26px; height: 26px; }
+.goal.compact .name { font-size: 16px; }
+.goal.locked .check { border-style: dashed; }
+
 /* Lista */
 .list { margin-top: 20px; list-style: none; display: flex; flex-direction: column; gap: 10px; }
 
