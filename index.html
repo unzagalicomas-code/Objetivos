@@ -22,45 +22,55 @@
 <body>
   <main class="app">
     <header class="header">
-      <h1 id="title">Hoy</h1>
+      <div class="header-row">
+        <h1 id="title">Hoy</h1>
+        <div class="header-actions">
+          <button class="pill" id="go-today" hidden>Hoy</button>
+          <button class="icon-btn" id="open-reports" aria-label="Informes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
+          </button>
+        </div>
+      </div>
       <p class="date" id="date"></p>
-      <p class="progress" id="progress"></p>
     </header>
 
-    <div class="tabs" role="tablist">
-      <button class="tab on" id="tab-today" role="tab" aria-selected="true">Hoy</button>
-      <button class="tab" id="tab-week" role="tab" aria-selected="false">Semana</button>
+    <!-- Tira de días -->
+    <div class="strip-nav">
+      <button class="nav-btn" id="week-prev" aria-label="Semana anterior">‹</button>
+      <span class="month" id="month"></span>
+      <button class="nav-btn" id="week-next" aria-label="Semana siguiente">›</button>
     </div>
+    <div class="strip" id="strip" role="tablist" aria-label="Días de la semana"></div>
+
+    <p class="progress" id="progress"></p>
 
     <div class="banner" id="banner" hidden>
       <p id="banner-text"></p>
     </div>
 
-    <section id="view-today">
-      <ul class="list" id="list"></ul>
-      <p class="empty" id="empty" hidden></p>
+    <section class="section" id="sec-tasks" hidden>
+      <h2 class="section-head">Pendientes <span id="tasks-count"></span></h2>
+      <ul class="list" id="tasks"></ul>
     </section>
 
-    <section id="view-week" hidden>
-      <div class="week-nav">
-        <button class="nav-btn" id="week-prev" aria-label="Semana anterior">‹</button>
-        <button class="week-label" id="week-label"></button>
-        <button class="nav-btn" id="week-next" aria-label="Semana siguiente">›</button>
-      </div>
-      <div id="week"></div>
+    <section class="section" id="sec-habits" hidden>
+      <h2 class="section-head">Hábitos <span id="habits-count"></span></h2>
+      <ul class="list" id="habits"></ul>
     </section>
 
-    <button class="big-btn primary" id="add-btn">+ Añadir objetivo</button>
+    <p class="empty" id="empty" hidden></p>
+
+    <button class="big-btn primary" id="add-btn">+ Añadir</button>
     <button class="big-btn" id="ics-btn">Activar avisos</button>
 
-    <p class="hint" id="hint" hidden>Mantén pulsado un objetivo para editarlo o borrarlo.</p>
-    <p class="hint" id="others" hidden></p>
+    <p class="hint" id="hint" hidden>Toca para marcar. Mantén pulsado para editar o borrar.</p>
   </main>
 
   <!-- Menú de acciones (mantener pulsado) -->
   <div class="overlay" id="sheet" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
       <p class="sheet-title" id="sheet-title"></p>
+      <button class="sheet-btn" id="sheet-minus">Quitar uno</button>
       <button class="sheet-btn" id="sheet-edit">Editar</button>
       <button class="sheet-btn danger" id="sheet-delete">Borrar</button>
       <button class="sheet-btn cancel" id="sheet-cancel">Cancelar</button>
@@ -70,10 +80,21 @@
   <!-- Crear / editar -->
   <div class="overlay" id="edit" hidden>
     <form class="sheet" id="edit-form" role="dialog" aria-modal="true" autocomplete="off" novalidate>
-      <p class="sheet-title" id="edit-title">Nuevo objetivo</p>
+      <p class="sheet-title" id="edit-title">Nuevo</p>
+
+      <div class="seg" id="edit-kind">
+        <button type="button" class="seg-btn on" data-kind="habit">Hábito</button>
+        <button type="button" class="seg-btn" data-kind="task">Tarea</button>
+      </div>
+      <p class="field-help" id="kind-help"></p>
 
       <input id="edit-name" type="text" enterkeyhint="done" maxlength="80"
-             placeholder="Ej.: Beber 2 litros de agua" aria-label="Nombre del objetivo">
+             placeholder="Nombre" aria-label="Nombre">
+
+      <div class="only-task">
+        <label class="field-label" for="edit-date">Fecha</label>
+        <input id="edit-date" type="date" aria-label="Fecha">
+      </div>
 
       <label class="field-label" for="edit-time">Hora (opcional)</label>
       <div class="time-row">
@@ -81,8 +102,23 @@
         <button type="button" class="small-btn" id="edit-notime">Sin hora</button>
       </div>
 
-      <p class="field-label">Días</p>
-      <div class="days" id="edit-days"></div>
+      <div class="only-habit">
+        <p class="field-label">Días</p>
+        <div class="days" id="edit-days"></div>
+
+        <p class="field-label">Cantidad al día</p>
+        <div class="qty-row">
+          <div class="stepper">
+            <button type="button" id="qty-minus" aria-label="Menos">−</button>
+            <span id="qty-value">1</span>
+            <button type="button" id="qty-plus" aria-label="Más">+</button>
+          </div>
+          <input id="edit-unit" type="text" maxlength="20" placeholder="vasos, páginas…" aria-label="Unidad">
+        </div>
+      </div>
+
+      <p class="field-label">Color</p>
+      <div class="colors" id="edit-colors"></div>
 
       <p class="form-error" id="edit-error" hidden></p>
 
@@ -95,7 +131,7 @@
   <div class="overlay" id="confirm" hidden>
     <div class="sheet" role="alertdialog" aria-modal="true">
       <p class="sheet-title" id="confirm-title"></p>
-      <p class="sheet-text">Se perderá también su racha.</p>
+      <p class="sheet-text" id="confirm-text"></p>
       <button class="sheet-btn danger" id="confirm-yes">Borrar</button>
       <button class="sheet-btn cancel" id="confirm-no">Cancelar</button>
     </div>
@@ -108,6 +144,18 @@
       <div class="steps" id="ics-steps"></div>
       <button class="sheet-btn primary" id="ics-go">Abrir en Calendario</button>
       <button class="sheet-btn cancel" id="ics-cancel">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Informes -->
+  <div class="overlay" id="reports" hidden>
+    <div class="sheet full" role="dialog" aria-modal="true" aria-labelledby="reports-title">
+      <div class="reports-head">
+        <p class="sheet-title" id="reports-title">Informes</p>
+        <button class="pill" id="reports-close">Cerrar</button>
+      </div>
+      <p class="sheet-text">Últimas 18 semanas. Cada cuadrito es un día.</p>
+      <div id="reports-body"></div>
     </div>
   </div>
 
